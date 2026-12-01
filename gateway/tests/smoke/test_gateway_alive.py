@@ -6,6 +6,7 @@ from gateway.frame import crc16_ccitt_false
 
 URL = os.environ.get("GATEWAY_URL", "http://localhost:8000")
 HOST = os.environ.get("MQTT_HOST", "localhost")
+PORT = int(os.environ.get("MQTT_PORT", "1883"))
 
 
 def get(path):
@@ -29,7 +30,7 @@ def test_smoke_frame_is_accepted():
     before = metric("frames_stored")
     payload = '{"id":"SMOKE","seq":%d,"t":%d,"temp":21.5,"state":"NORMAL"}' % (int(time.time()), int(time.time()))
     payload = payload[:-1] + ',"crc":"%04X"}' % crc16_ccitt_false(payload.encode())
-    publish.single("thermonode/SMOKE/data", payload, hostname=HOST)
+    publish.single("thermonode/SMOKE/data", payload, hostname=HOST, port=PORT)
     for _ in range(50):
         if metric("frames_stored") > before:
             return

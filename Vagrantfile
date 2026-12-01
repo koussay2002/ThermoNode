@@ -1,5 +1,6 @@
 # Vagrantfile ThermoNode — VM Ubuntu 24.04 outillée pour le module EET3S1.3-TVD
 # Usage : vagrant up ; vagrant ssh ; make -C firmware test
+# Hyperviseurs : VirtualBox (défaut) ou VMware Workstation (vagrant up --provider=vmware_desktop)
 #
 # Organisation des dossiers :
 #   /vagrant        dossier du PC partagé par VirtualBox : sert UNIQUEMENT au transfert
@@ -13,12 +14,21 @@ Vagrant.configure("2") do |config|
 
   config.vm.provider "virtualbox" do |vb|
     vb.name   = "thermonode-tvd"
-    vb.memory = 4096
+    vb.memory = 6144          # 4096 : TP0-TP3 ; 6144 : TP4 (SonarQube) ; 8192 recommande au TP5 (Jenkins + SonarQube + Nexus) si le PC a 16 Go
     vb.cpus   = 2
     vb.customize ["modifyvm", :id, "--natdnshostresolver1", "on"]   # DNS via l'hôte
   end
 
-  # Dossier partagé VirtualBox (transfert seulement, voir en-tête)
+  # VMware Workstation (plugin vagrant-vmware-desktop + Vagrant VMware Utility) :
+  #   vagrant up --provider=vmware_desktop
+  config.vm.provider "vmware_desktop" do |vw|
+    vw.vmx["displayName"] = "thermonode-tvd"
+    vw.vmx["memsize"]     = "6144"
+    vw.vmx["numvcpus"]    = "2"
+    vw.gui = false
+  end
+
+  # Dossier partagé de l'hyperviseur (transfert seulement, voir en-tête)
   config.vm.synced_folder ".", "/vagrant"
 
   config.vm.network "forwarded_port", guest: 8080, host: 8080   # Jenkins
@@ -35,6 +45,7 @@ Vagrant.configure("2") do |config|
         python3 python3-pip python3-venv mosquitto-clients unzip curl docker.io docker-compose-v2
     usermod -aG docker vagrant
     sysctl -w vm.max_map_count=262144
+    mkdir -p /var/jenkins_home && chown 1000:1000 /var/jenkins_home    # TP5 : home Jenkins (meme chemin VM / conteneur)
     grep -q max_map_count /etc/sysctl.conf || echo "vm.max_map_count=262144" >> /etc/sysctl.conf
 
     # Deux commandes de synchronisation entre le PC (/vagrant) et la copie de travail (~/tn)
@@ -61,6 +72,6 @@ EOF
     sudo -u vagrant /home/vagrant/venv/bin/pip install -q gcovr -r /home/vagrant/tn/gateway/requirements.txt
     grep -q "venv/bin/activate" /home/vagrant/.bashrc || echo "source ~/venv/bin/activate && cd ~/tn" >> /home/vagrant/.bashrc
 
-    for img in eclipse-mosquitto:2 python:3.12-slim gcc:13 debian:bookworm-slim; do docker pull -q $img || true; done
+    for img in eclipse-mosquitto:2 python:3.12-slim gcc:13 debian:bookworm-slim sonarqube:community sonarsource/sonar-scanner-cli jenkins/jenkins:lts-jdk17 sonatype/nexus3 ubuntu:24.04; do docker pull -q $img || true; done   # TP4 : SonarQube + scanner ; TP5 : Jenkins, Nexus, image de build
   SHELL
 end

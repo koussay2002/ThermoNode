@@ -14,7 +14,6 @@ class FrameError(ValueError):
 
 @dataclass(frozen=True)
 class Frame:
-    """Parseur de trame JSON."""
     node_id: str
     seq: int
     t: int
@@ -57,12 +56,14 @@ def parse_frame(text: str) -> Frame:
         raise FrameError(f"champ manquant: {exc.args[0]}") from exc
     if not isinstance(node_id, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,7}", node_id):
         raise FrameError("id")
-    if isinstance(seq, bool) or not isinstance(seq, int) or seq < 0:
+    if isinstance(seq, bool) or not isinstance(seq, int):
         raise FrameError("seq")
     if isinstance(t, bool) or not isinstance(t, int) or t < 0:
         raise FrameError("t")
-    if isinstance(temp, bool) or not isinstance(temp, (int, float)):
-        raise FrameError("temp")
+    try:
+        temp = float(temp)
+    except (TypeError, ValueError) as exc:
+        raise FrameError("temp") from exc
     if state not in STATES:
         raise FrameError("state")
     return Frame(node_id, seq, t, float(temp), state)

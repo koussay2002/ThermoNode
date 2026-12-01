@@ -24,8 +24,7 @@ int main(void)
     next = hal_clock_ms();
     for (;;) {
         uint32_t now = hal_clock_ms();
-        uint32_t elapsed = now - next;
-        if ((int32_t)elapsed >= 0) {
+        if ((int32_t)(now - next) >= 0) {
             next += ACQ_PERIOD();                  /* EF-01 : période sans dérive cumulée */
             node_step();
         }

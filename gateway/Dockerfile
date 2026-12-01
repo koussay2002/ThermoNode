@@ -1,5 +1,5 @@
 FROM python:3.12-slim
-RUN useradd -m gw && mkdir -p /data && chown gw:gw /data
+RUN useradd -m gw
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir paho-mqtt==2.1.0

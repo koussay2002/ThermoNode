@@ -1,14 +1,18 @@
-# Plateforme d'intégration continue du TP 5 : Jenkins + SonarQube + Nexus + broker (réseau externe "ci")
-# docker network create ci && docker compose -f ci/platform.compose.yaml up -d
+# Plateforme d'intégration continue du TP 5 : Jenkins + SonarQube + Nexus (réseau externe "ci")
+#   sudo mkdir -p /var/jenkins_home && sudo chown 1000:1000 /var/jenkins_home      (fait par le Vagrantfile)
+#   docker network create ci && docker compose -f ci/platform.compose.yaml up -d --build
+# Règle importante : le home Jenkins est monté au MEME chemin dans la VM et dans le conteneur (/var/jenkins_home).
+# Les agents "dockerfile" et les bind mounts de compose.test.yaml / staging.yaml en dépendent (docker-outside-of-docker).
 services:
   jenkins:
-    image: jenkins/jenkins:lts-jdk17
+    build: { context: ., dockerfile: Dockerfile.jenkins }
+    image: thermonode-jenkins:1.0
     user: root                      # accès au socket Docker : postes de TP uniquement
     ports: ["8080:8080", "50000:50000"]
+    extra_hosts: ["host.docker.internal:host-gateway"]   # la VM vue depuis le conteneur (ports publiés par Compose)
     volumes:
-      - jenkins_home:/var/jenkins_home
+      - /var/jenkins_home:/var/jenkins_home
       - /var/run/docker.sock:/var/run/docker.sock
-      - /usr/bin/docker:/usr/bin/docker:ro
     networks: [ci]
   sonarqube:
     image: sonarqube:community
@@ -19,12 +23,9 @@ services:
   nexus:
     image: sonatype/nexus3
     ports: ["8081:8081", "8082:8082"]
+    environment: { INSTALL4J_ADD_VM_PARAMS: "-Xms1200m -Xmx1200m -XX:MaxDirectMemorySize=1g -Djava.util.prefs.userRoot=/nexus-data/javaprefs" }   # VM de TP : mémoire réduite
     volumes: [nexus_data:/nexus-data]
     networks: [ci]
-  broker:
-    image: eclipse-mosquitto:2
-    ports: ["1883:1883"]
-    volumes: ["./mosquitto.conf:/mosquitto/config/mosquitto.conf:ro"]
-    networks: [ci]
-volumes: { jenkins_home: {}, sonar_data: {}, sonar_ext: {}, nexus_data: {} }
+  # Pas de broker ici : compose.test.yaml (1883) et deploy/staging.yaml (1884) lancent les leurs.
+volumes: { sonar_data: {}, sonar_ext: {}, nexus_data: {} }
 networks: { ci: { external: true } }
