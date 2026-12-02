@@ -6,7 +6,7 @@
 // =====================================================================================
 pipeline {
   agent none
-  options { timestamps(); timeout(time: 40, unit: 'MINUTES'); disableConcurrentBuilds(abortPrevious: true); buildDiscarder(logRotator(numToKeepStr: '30')) }
+options { timeout(time: 30, unit: 'MINUTES'); disableConcurrentBuilds(abortPrevious: true) }
   environment {
     NEXUS   = 'http://nexus:8081/repository/thermonode-raw'
     DOCKER_HOST_IP = 'host.docker.internal'          // la VM vue depuis le conteneur Jenkins (ports publiés par Compose)
