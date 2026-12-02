@@ -33,6 +33,7 @@ options { timeout(time: 30, unit: 'MINUTES'); disableConcurrentBuilds(abortPrevi
         sh 'mkdir -p reports && make -C firmware clean build'          // -Wall -Wextra -Werror : porte 0 avertissement
         sh 'make -C firmware cross'                                    // compilation croisée Cortex-M0+
         // TODO (étape 4) : porte budget mémoire ENF-03 -> sh 'make -C firmware size-check'
+	sh 'make -C firmware size-check'
       }
     }
 
@@ -74,9 +75,10 @@ options { timeout(time: 30, unit: 'MINUTES'); disableConcurrentBuilds(abortPrevi
         unstash 'src'; unstash 'rep-fw'; unstash 'rep-gw'
         junit testResults: 'reports/junit-*.xml', allowEmptyResults: false
         script { if (currentBuild.result == 'UNSTABLE') { error('Tests en échec : build bloqué') } }        // porte : 0 échec
-        recordCoverage tools: [[parser: 'COBERTURA', pattern: 'reports/coverage-*.xml']]            // TODO (étape 4) : qualityGates branches >= 85 %, criticality FAILURE
-        // TODO (étape 4) : porte traçabilité -> python3 tools/traceability.py docs/requirements.md "reports/junit-*.xml" --fail-on-uncovered P1 > reports/traceability.md
-        archiveArtifacts artifacts: 'reports/traceability.md, reports/coverage-fw.html', allowEmptyArchive: true
+	recordCoverage tools: [[parser: 'COBERTURA', pattern: 'reports/coverage-*.xml']],
+    qualityGates: [[threshold: 85.0, metric: 'BRANCH', criticality: 'FAILURE']] // porte : branches >= 85 %
+sh 'python3 tools/traceability.py docs/requirements.md "reports/junit-*.xml" --fail-on-uncovered P1 > reports/traceability.md' // porte : P1 couvertes        
+	archiveArtifacts artifacts: 'reports/traceability.md, reports/coverage-fw.html', allowEmptyArchive: true
         stash name: 'tests', includes: 'reports/**'
       }
     }
@@ -117,8 +119,9 @@ options { timeout(time: 30, unit: 'MINUTES'); disableConcurrentBuilds(abortPrevi
              "${VERSION}" "${GIT_COMMIT}" "${BUILD_NUMBER}" "$(date -u +%FT%TZ)" > MANIFEST
         '''
         archiveArtifacts artifacts: 'dist/*', fingerprint: true
-        // TODO (étape 7) : publication dans Nexus -> withCredentials(nexus) + curl --upload-file vers ${NEXUS}/${VERSION}/ (dépôt raw, redeploy interdit)
-      }
+	withCredentials([usernamePassword(credentialsId: 'nexus', usernameVariable: 'U', passwordVariable: 'P')]) {
+    sh 'for f in dist/*; do curl -fsS -u "$U:$P" --upload-file "$f" "${NEXUS}/${VERSION}/$(basename $f)"; done'
+}
     }
 
     // ---------- 7. DEPLOIEMENT -------------------------------------------------------------
