@@ -6,7 +6,7 @@
 // =====================================================================================
 pipeline {
   agent none
-options { timeout(time: 30, unit: 'MINUTES'); disableConcurrentBuilds(abortPrevious: true) }
+  options { timeout(time: 30, unit: 'MINUTES'); disableConcurrentBuilds(abortPrevious: true) }
   environment {
     NEXUS   = 'http://nexus:8081/repository/thermonode-raw'
     DOCKER_HOST_IP = 'host.docker.internal'          // la VM vue depuis le conteneur Jenkins (ports publiés par Compose)
@@ -32,8 +32,7 @@ options { timeout(time: 30, unit: 'MINUTES'); disableConcurrentBuilds(abortPrevi
         unstash 'src'
         sh 'mkdir -p reports && make -C firmware clean build'          // -Wall -Wextra -Werror : porte 0 avertissement
         sh 'make -C firmware cross'                                    // compilation croisée Cortex-M0+
-        // TODO (étape 4) : porte budget mémoire ENF-03 -> sh 'make -C firmware size-check'
-	sh 'make -C firmware size-check'
+        sh 'make -C firmware size-check'                               // porte budget mémoire ENF-03
       }
     }
 
@@ -75,10 +74,10 @@ options { timeout(time: 30, unit: 'MINUTES'); disableConcurrentBuilds(abortPrevi
         unstash 'src'; unstash 'rep-fw'; unstash 'rep-gw'
         junit testResults: 'reports/junit-*.xml', allowEmptyResults: false
         script { if (currentBuild.result == 'UNSTABLE') { error('Tests en échec : build bloqué') } }        // porte : 0 échec
-	recordCoverage tools: [[parser: 'COBERTURA', pattern: 'reports/coverage-*.xml']],
-    qualityGates: [[threshold: 85.0, metric: 'BRANCH', criticality: 'FAILURE']] // porte : branches >= 85 %
-sh 'python3 tools/traceability.py docs/requirements.md "reports/junit-*.xml" --fail-on-uncovered P1 > reports/traceability.md' // porte : P1 couvertes        
-	archiveArtifacts artifacts: 'reports/traceability.md, reports/coverage-fw.html', allowEmptyArchive: true
+        recordCoverage tools: [[parser: 'COBERTURA', pattern: 'reports/coverage-*.xml']],
+            qualityGates: [[threshold: 85.0, metric: 'BRANCH', criticality: 'FAILURE']] // porte : branches >= 85 %
+        sh 'python3 tools/traceability.py docs/requirements.md "reports/junit-*.xml" --fail-on-uncovered P1 > reports/traceability.md' // porte : P1 couvertes
+        archiveArtifacts artifacts: 'reports/traceability.md, reports/coverage-fw.html', allowEmptyArchive: true
         stash name: 'tests', includes: 'reports/**'
       }
     }
@@ -119,9 +118,10 @@ sh 'python3 tools/traceability.py docs/requirements.md "reports/junit-*.xml" --f
              "${VERSION}" "${GIT_COMMIT}" "${BUILD_NUMBER}" "$(date -u +%FT%TZ)" > MANIFEST
         '''
         archiveArtifacts artifacts: 'dist/*', fingerprint: true
-	withCredentials([usernamePassword(credentialsId: 'nexus', usernameVariable: 'U', passwordVariable: 'P')]) {
-    sh 'for f in dist/*; do curl -fsS -u "$U:$P" --upload-file "$f" "${NEXUS}/${VERSION}/$(basename $f)"; done'
-}
+        withCredentials([usernamePassword(credentialsId: 'nexus', usernameVariable: 'U', passwordVariable: 'P')]) {
+            sh 'for f in dist/*; do curl -fsS -u "$U:$P" --upload-file "$f" "${NEXUS}/${VERSION}/$(basename $f)"; done'
+        }
+      }
     }
 
     // ---------- 7. DEPLOIEMENT -------------------------------------------------------------
@@ -142,7 +142,10 @@ sh 'python3 tools/traceability.py docs/requirements.md "reports/junit-*.xml" --f
       agent any
       steps {
         unstash 'src'
-        // TODO (étape 8) : tools/ota_push.py --fleet pilot --version ${VERSION} --from ${NEXUS} --user/--password (withCredentials nexus) ; archiver deploy/log/*.json
+        withCredentials([usernamePassword(credentialsId: 'nexus', usernameVariable: 'U', passwordVariable: 'P')]) {
+            sh 'python3 tools/ota_push.py --fleet pilot --version ${VERSION} --from ${NEXUS} --user "$U" --password "$P"'
+        }
+        archiveArtifacts artifacts: 'deploy/log/*.json'
       }
     }
   }
