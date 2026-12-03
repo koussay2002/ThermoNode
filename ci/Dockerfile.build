@@ -2,7 +2,7 @@
 FROM ubuntu:24.04
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      build-essential gcc-arm-none-eabi binutils-arm-none-eabi cppcheck git \
+      build-essential gcc-arm-none-eabi binutils-arm-none-eabi libnewlib-arm-none-eabi cppcheck git \
       python3 python3-pip python3-venv make ca-certificates curl unzip \
     && rm -rf /var/lib/apt/lists/*
 RUN pip3 install --break-system-packages --no-cache-dir gcovr==7.2 paho-mqtt==2.1.0 pytest==8.3.3 pytest-cov==5.0.0 pytest-timeout==2.3.1 pylint==3.3.1
