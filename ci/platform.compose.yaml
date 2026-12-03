@@ -6,7 +6,7 @@
 services:
   jenkins:
     build: { context: ., dockerfile: Dockerfile.jenkins }
-    image: thermonode-jenkins:1.0
+    image: jenkins/jenkins:2.555.1-lts-jdk21
     user: root                      # accès au socket Docker : postes de TP uniquement
     ports: ["8080:8080", "50000:50000"]
     extra_hosts: ["host.docker.internal:host-gateway"]   # la VM vue depuis le conteneur (ports publiés par Compose)
@@ -17,7 +17,10 @@ services:
   sonarqube:
     image: sonarqube:community
     ports: ["9000:9000"]
-    environment: { SONAR_ES_BOOTSTRAP_CHECKS_DISABLE: "true" }
+    environment:
+      - SONAR_ES_BOOTSTRAP_CHECKS_DISABLE=true
+      - SONAR_SEARCH_JAVAOPTS=-Xms512m -Xmx1g
+
     volumes: [sonar_data:/opt/sonarqube/data, sonar_ext:/opt/sonarqube/extensions]
     networks: [ci]
   nexus:

@@ -1,5 +1,5 @@
 # Image Jenkins du TP 5 : contrôleur Jenkins LTS + client Docker/Compose + pytest (stages "agent any")
-FROM jenkins/jenkins:lts-jdk17
+FROM jenkins/jenkins:2.555.1-lts-jdk21
 USER root
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl gnupg python3 python3-pip \
     && install -m 0755 -d /etc/apt/keyrings \

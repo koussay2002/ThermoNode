@@ -14,7 +14,7 @@ Vagrant.configure("2") do |config|
 
   config.vm.provider "virtualbox" do |vb|
     vb.name   = "thermonode-tvd"
-    vb.memory = 6144          # 4096 : TP0-TP3 ; 6144 : TP4 (SonarQube) ; 8192 recommande au TP5 (Jenkins + SonarQube + Nexus) si le PC a 16 Go
+    vb.memory = 8192          # 4096 : TP0-TP3 ; 6144 : TP4 (SonarQube) ; 8192 recommande au TP5 (Jenkins + SonarQube + Nexus) si le PC a 16 Go
     vb.cpus   = 2
     vb.customize ["modifyvm", :id, "--natdnshostresolver1", "on"]   # DNS via l'hôte
   end
